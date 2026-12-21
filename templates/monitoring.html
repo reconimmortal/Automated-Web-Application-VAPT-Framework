@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Continuous Monitoring - Web VAPT Framework{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-7">
+        <h2 class="h3 fw-bold mb-1 text-light">
+            <i class="bi bi-broadcast text-cyan me-2"></i>Continuous Security Monitoring
+        </h2>
+        <p class="text-muted small mb-0">Automate recurring security evaluations and drift detection for authorized attack surface perimeters.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Schedule Creation Form -->
+    <div class="col-lg-4">
+        <div class="card bg-cyber-card border-cyber-border h-100">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-calendar-plus me-2"></i>Add Monitoring Profile</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('create_monitoring') }}">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Target Host / URL</label>
+                        <input type="text" name="target" class="form-control bg-cyber-dark border-cyber-border text-light font-monospace" placeholder="https://example.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Assessment Interval</label>
+                        <select name="interval_minutes" class="form-select bg-cyber-dark border-cyber-border text-light">
+                            <option value="60">Every 1 Hour</option>
+                            <option value="360">Every 6 Hours</option>
+                            <option value="720">Every 12 Hours</option>
+                            <option value="1440" selected>Daily (Every 24 Hours)</option>
+                            <option value="10080">Weekly (Every 7 Days)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Port Range</label>
+                        <input type="text" name="ports" class="form-control bg-cyber-dark border-cyber-border text-light" value="80,443,8080,8443">
+                    </div>
+                    <button type="submit" class="btn btn-cyan btn-sm w-100">
+                        <i class="bi bi-check-lg me-1"></i> Activate Monitoring Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Schedules Table -->
+    <div class="col-lg-8">
+        <div class="card bg-cyber-card border-cyber-border h-100">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-clock-history me-2"></i>Active Monitored Targets</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0 align-middle">
+                        <thead class="table-cyber-head text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3">Target</th>
+                                <th>Interval</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if schedules %}
+                                {% for s in schedules %}
+                                    <tr>
+                                        <td class="ps-3 font-monospace text-cyan-light fw-bold">{{ s.target }}</td>
+                                        <td>{{ s.interval_minutes }} mins</td>
+                                        <td><span class="badge bg-success-subtle text-success border border-success">{{ s.status }}</span></td>
+                                        <td class="small text-muted">{{ s.created_at[:10] }}</td>
+                                        <td class="text-end pe-3">
+                                            <form method="POST" action="{{ url_for('start_scan') }}" style="display:inline;">
+                                                <input type="hidden" name="target" value="{{ s.target }}">
+                                                <button type="submit" class="btn btn-outline-cyan btn-sm">
+                                                    <i class="bi bi-play-fill"></i> Run Now
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-broadcast display-6 d-block mb-2 text-cyan"></i>
+                                        No active continuous monitoring profiles configured.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

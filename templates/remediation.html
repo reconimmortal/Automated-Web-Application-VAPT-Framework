@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Remediation Tracker - Web VAPT Framework{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-6">
+        <h2 class="h3 fw-bold mb-1 text-light">
+            <i class="bi bi-check2-circle text-cyan me-2"></i>Remediation Lifecycle Tracker
+        </h2>
+        <p class="text-muted small mb-0">Track finding resolution workflow across development and security engineering teams.</p>
+    </div>
+    <div class="col-md-6 text-md-end mt-3 mt-md-0">
+        <div class="btn-group btn-group-sm flex-wrap">
+            <a href="{{ url_for('remediation_page') }}" class="btn btn-outline-cyan {% if not status_filter %}active{% endif %}">All</a>
+            <a href="{{ url_for('remediation_page', status='OPEN') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'OPEN' %}active{% endif %}">Open</a>
+            <a href="{{ url_for('remediation_page', status='ACKNOWLEDGED') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'ACKNOWLEDGED' %}active{% endif %}">Acknowledged</a>
+            <a href="{{ url_for('remediation_page', status='IN_PROGRESS') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'IN_PROGRESS' %}active{% endif %}">In Progress</a>
+            <a href="{{ url_for('remediation_page', status='RETEST_REQUIRED') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'RETEST_REQUIRED' %}active{% endif %}">Retest</a>
+            <a href="{{ url_for('remediation_page', status='RESOLVED') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'RESOLVED' %}active{% endif %}">Resolved</a>
+            <a href="{{ url_for('remediation_page', status='ACCEPTED_RISK') }}" class="btn btn-outline-cyan {% if status_filter and status_filter|upper == 'ACCEPTED_RISK' %}active{% endif %}">Risk Accepted</a>
+        </div>
+    </div>
+</div>
+
+<!-- Remediation Table -->
+<div class="card bg-cyber-card border-cyber-border shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0 align-middle">
+                <thead class="table-cyber-head text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Severity</th>
+                        <th>Finding Title</th>
+                        <th>Target</th>
+                        <th>Remediation Status</th>
+                        <th>Assigned Owner</th>
+                        <th>Last Updated</th>
+                        <th class="text-end pe-4">Manage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if remediation_items %}
+                        {% for item in remediation_items %}
+                            <tr>
+                                <td class="ps-4">
+                                    {% if item.severity == 'CRITICAL' %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger">CRITICAL</span>
+                                    {% elif item.severity == 'HIGH' %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning">HIGH</span>
+                                    {% elif item.severity == 'MEDIUM' %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning">MEDIUM</span>
+                                    {% elif item.severity == 'LOW' %}
+                                        <span class="badge bg-info-subtle text-info border border-info">LOW</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary">INFO</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-light">{{ item.title }}</div>
+                                    <div class="text-muted small font-monospace">FP: {{ item.finding_fingerprint }}</div>
+                                </td>
+                                <td><span class="font-monospace small text-cyan-light">{{ item.target }}</span></td>
+                                <td>
+                                    {% if item.status == 'RESOLVED' %}
+                                        <span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-check-circle me-1"></i>RESOLVED</span>
+                                    {% elif item.status == 'IN_PROGRESS' %}
+                                        <span class="badge bg-primary-subtle text-primary border border-primary"><i class="bi bi-gear me-1"></i>IN PROGRESS</span>
+                                    {% elif item.status == 'ACKNOWLEDGED' %}
+                                        <span class="badge bg-info-subtle text-info border border-info"><i class="bi bi-eye me-1"></i>ACKNOWLEDGED</span>
+                                    {% elif item.status == 'ACCEPTED_RISK' %}
+                                        <span class="badge bg-secondary-subtle text-light border border-secondary"><i class="bi bi-shield-slash me-1"></i>ACCEPTED RISK</span>
+                                    {% elif item.status == 'RETEST_REQUIRED' %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning"><i class="bi bi-arrow-repeat me-1"></i>RETEST REQUIRED</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-subtle text-danger border border-danger"><i class="bi bi-exclamation-circle me-1"></i>OPEN</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="small text-muted">{{ item.assigned_owner or 'Unassigned' }}</span></td>
+                                <td><span class="small text-muted">{{ (item.updated_at|string)[:10] if item.updated_at else 'N/A' }}</span></td>
+                                <td class="text-end pe-4">
+                                    <button type="button"
+                                            class="btn btn-outline-cyan btn-sm btn-remediation-update"
+                                            data-fingerprint="{{ item.finding_fingerprint }}"
+                                            data-title="{{ item.title }}"
+                                            data-status="{{ item.status }}"
+                                            data-owner="{{ item.assigned_owner or '' }}"
+                                            data-notes="{{ item.notes or '' }}">
+                                        <i class="bi bi-pencil-square"></i> Update
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-check2-circle display-6 d-block mb-2 text-cyan"></i>
+                                No active remediation records found.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Updating Remediation -->
+<div class="modal fade" id="remediationModal" tabindex="-1" aria-labelledby="remediationModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-cyber-card border-cyber-border text-light">
+            <div class="modal-header border-cyber-border">
+                <h5 class="modal-title" id="remediationModalLabel"><i class="bi bi-pencil-square text-cyan me-2"></i>Update Remediation Status</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('update_remediation') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="finding_fingerprint" id="modalFingerprint">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Finding</label>
+                        <input type="text" class="form-control bg-cyber-dark border-cyber-border text-light" id="modalTitle" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Status</label>
+                        <select name="status" class="form-select bg-cyber-dark border-cyber-border text-light" id="modalStatus">
+                            <option value="OPEN">OPEN</option>
+                            <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+                            <option value="IN_PROGRESS">IN_PROGRESS</option>
+                            <option value="RETEST_REQUIRED">RETEST_REQUIRED</option>
+                            <option value="RESOLVED">RESOLVED</option>
+                            <option value="ACCEPTED_RISK">ACCEPTED_RISK</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Assigned Owner (Engineer / Team)</label>
+                        <input type="text" name="owner" class="form-control bg-cyber-dark border-cyber-border text-light" id="modalOwner" placeholder="e.g., devsecops@company.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Remediation Notes / Evidence</label>
+                        <textarea name="notes" class="form-control bg-cyber-dark border-cyber-border text-light" id="modalNotes" rows="3" placeholder="Add patch details, commit hash, or acceptance rationale..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-cyber-border">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-cyan btn-sm">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openRemediationModal(fp, title, status, owner, notes) {
+    var fpInput = document.getElementById('modalFingerprint');
+    var titleInput = document.getElementById('modalTitle');
+    var statusInput = document.getElementById('modalStatus');
+    var ownerInput = document.getElementById('modalOwner');
+    var notesInput = document.getElementById('modalNotes');
+    var modalEl = document.getElementById('remediationModal');
+
+    if (fpInput) fpInput.value = fp || '';
+    if (titleInput) titleInput.value = title || '';
+    if (statusInput) statusInput.value = status || 'OPEN';
+    if (ownerInput) ownerInput.value = owner || '';
+    if (notesInput) notesInput.value = notes || '';
+
+    if (modalEl && typeof bootstrap !== 'undefined') {
+        var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    var buttons = document.querySelectorAll('.btn-remediation-update');
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var fp = this.getAttribute('data-fingerprint') || '';
+            var title = this.getAttribute('data-title') || '';
+            var status = this.getAttribute('data-status') || 'OPEN';
+            var owner = this.getAttribute('data-owner') || '';
+            var notes = this.getAttribute('data-notes') || '';
+            openRemediationModal(fp, title, status, owner, notes);
+        });
+    });
+});
+</script>
+{% endblock %}
+

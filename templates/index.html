@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Web VAPT Framework - Automated Security Assessment Platform{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Hero & Quick Scan Card -->
+    <div class="col-12">
+        <div class="card cyber-card border-cyber-border overflow-hidden">
+            <div class="card-body p-4 p-lg-5">
+                <div class="row align-items-center">
+                    <div class="col-lg-7">
+                        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-cyan-dim text-cyan border border-cyan-dim mb-3">
+                            <i class="bi bi-shield-check"></i>
+                            <span class="small fw-semibold">Industry-Oriented Defensive Security Platform</span>
+                        </div>
+                        <h1 class="display-6 fw-bold mb-3 text-light">
+                            Automated Web Application <span class="text-gradient-cyan">VAPT Framework</span>
+                        </h1>
+                        <p class="text-muted lead fs-6 mb-4">
+                            Perform automated, authorized web application vulnerability assessment, reconnaissance,
+                            security header auditing, TLS analysis, and CVSS-based risk scoring with zero destructive impact.
+                        </p>
+                        
+                        <!-- Target Input Form -->
+                        <form action="{{ url_for('start_scan') }}" method="POST" id="quickScanForm" class="mb-3">
+                            <div class="input-group input-group-lg bg-cyber-input rounded-3 border border-cyber-border p-1 shadow-sm">
+                                <span class="input-group-text bg-transparent border-0 text-cyan">
+                                    <i class="bi bi-globe2 fs-5"></i>
+                                </span>
+                                <input type="text" name="target" id="targetInput" class="form-control bg-transparent border-0 text-light shadow-none font-monospace" placeholder="Enter target URL or hostname (e.g. example.com or https://example.com)" required autocomplete="off">
+                                <button type="submit" class="btn btn-cyan px-4 fw-bold d-flex align-items-center gap-2">
+                                    <i class="bi bi-lightning-charge-fill"></i> Launch Scan
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Real-Time Target Validation Feedback Badge -->
+                        <div id="targetValidationFeedback" class="d-none small font-monospace align-items-center gap-2 mt-2">
+                            <span id="validationStatusBadge" class="badge"></span>
+                            <span id="validationMessage" class="text-muted"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5 d-none d-lg-block text-center">
+                        <div class="cyber-radar-widget p-4 rounded-4 bg-cyber-dark border border-cyber-border position-relative">
+                            <div class="radar-scan-line"></div>
+                            <div class="d-flex justify-content-center align-items-center py-4">
+                                <i class="bi bi-shield-shaded display-1 text-cyan opacity-75"></i>
+                            </div>
+                            <div class="small text-muted font-monospace mt-2">MODULAR ASSESSMENT ENGINE ACTIVE</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-medium">Total Assessments</span>
+                    <span class="badge bg-cyan-dim text-cyan"><i class="bi bi-folder2"></i></span>
+                </div>
+                <div class="display-6 fw-bold text-light">{{ stats.total_scans }}</div>
+                <div class="small text-muted mt-2">Historical scan records</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-medium">Completed Scans</span>
+                    <span class="badge bg-emerald-dim text-emerald"><i class="bi bi-check-circle-fill"></i></span>
+                </div>
+                <div class="display-6 fw-bold text-emerald">{{ stats.completed_scans }}</div>
+                <div class="small text-muted mt-2">Fully processed reports</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-medium">Critical Findings</span>
+                    <span class="badge bg-crimson-dim text-crimson"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                </div>
+                <div class="display-6 fw-bold text-crimson">{{ stats.total_critical }}</div>
+                <div class="small text-muted mt-2">Immediate remediation needed</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-medium">Avg Security Posture</span>
+                    <span class="badge bg-cyan-dim text-cyan"><i class="bi bi-award-fill"></i></span>
+                </div>
+                <div class="display-6 fw-bold text-cyan">{{ stats.avg_security_score }}/100</div>
+                <div class="small text-muted mt-2">Deterministic security rating</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Assessments Table Preview -->
+    <div class="col-lg-8">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-header bg-transparent border-cyber-border d-flex justify-content-between align-items-center py-3">
+                <h5 class="card-title mb-0 fw-semibold fs-6 text-light">
+                    <i class="bi bi-clock-history text-cyan me-2"></i> Recent Security Assessments
+                </h5>
+                <a href="{{ url_for('history') }}" class="btn btn-outline-cyber btn-sm">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_scans %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 cyber-table">
+                        <thead class="table-dark text-muted small font-monospace">
+                            <tr>
+                                <th>TARGET</th>
+                                <th>STATUS</th>
+                                <th>RISK LEVEL</th>
+                                <th>SECURITY SCORE</th>
+                                <th>START TIME</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody class="font-monospace small">
+                            {% for scan in recent_scans %}
+                            <tr>
+                                <td class="text-light fw-medium">
+                                    <i class="bi bi-link-45deg text-cyan me-1"></i>
+                                    {{ scan.normalized_url }}
+                                </td>
+                                <td>
+                                    <span class="badge bg-cyber-badge text-light">{{ scan.status }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-severity-{{ scan.risk_level|lower }}">{{ scan.risk_level }}</span>
+                                </td>
+                                <td>
+                                    <span class="fw-bold {% if scan.security_score >= 80 %}text-emerald{% elif scan.security_score >= 50 %}text-amber{% else %}text-crimson{% endif %}">
+                                        {{ scan.security_score }}/100
+                                    </span>
+                                </td>
+                                <td class="text-muted">{{ scan.start_time[:19].replace('T', ' ') }}</td>
+                                <td>
+                                    <a href="{{ url_for('view_assessment', assessment_id=scan.id) }}" class="btn btn-sm btn-outline-cyan py-0 px-2">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-5 text-center text-muted">
+                    <i class="bi bi-inbox fs-2 text-muted opacity-50 mb-2 d-block"></i>
+                    <p class="mb-0">No security assessments recorded yet. Launch a quick scan above to begin.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Capabilities Overview -->
+    <div class="col-lg-4">
+        <div class="card cyber-card border-cyber-border h-100">
+            <div class="card-header bg-transparent border-cyber-border py-3">
+                <h5 class="card-title mb-0 fw-semibold fs-6 text-light">
+                    <i class="bi bi-cpu text-cyan me-2"></i> Assessment Modules
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush bg-transparent">
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-search text-cyan me-2"></i> Target Validation & Recon</span>
+                        <span class="badge bg-emerald-dim text-emerald">Phase 1 Active</span>
+                    </li>
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-diagram-3 text-cyan me-2"></i> DNS, WHOIS & TLS Analysis</span>
+                        <span class="badge bg-cyber-badge text-muted">Phase 2 Pipeline</span>
+                    </li>
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-file-earmark-code text-cyan me-2"></i> Security Headers & Cookies</span>
+                        <span class="badge bg-cyber-badge text-muted">Phase 3 Pipeline</span>
+                    </li>
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-bug text-cyan me-2"></i> Safe Vulnerability Probing</span>
+                        <span class="badge bg-cyber-badge text-muted">Phase 4 Pipeline</span>
+                    </li>
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-graph-up-arrow text-cyan me-2"></i> CVSS & OWASP Risk Engine</span>
+                        <span class="badge bg-cyber-badge text-muted">Phase 5 Pipeline</span>
+                    </li>
+                    <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center py-2 px-0">
+                        <span><i class="bi bi-file-earmark-pdf text-cyan me-2"></i> ReportLab PDF Generator</span>
+                        <span class="badge bg-cyber-badge text-muted">Phase 7 Pipeline</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

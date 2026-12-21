@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Attack Surface Map - Web VAPT Framework{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-7">
+        <h2 class="h3 fw-bold mb-1 text-light">
+            <i class="bi bi-diagram-3 text-cyan me-2"></i>External Attack Surface Map
+        </h2>
+        <p class="text-muted small mb-0">Multi-dimensional exposed infrastructure topology synthesized from active and passive reconnaissance.</p>
+    </div>
+    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+        {% if assessment_id %}
+            <a href="{{ url_for('view_assessment', assessment_id=assessment_id) }}" class="btn btn-outline-cyan btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Assessment
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if attack_surface %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-cyber-card border-cyber-border h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold">Target Root</div>
+                    <div class="h5 fw-bold text-cyan mt-1 mb-0 font-monospace text-truncate" style="max-width: 180px;">{{ attack_surface.target }}</div>
+                </div>
+                <div class="p-2 rounded bg-cyber-badge border border-cyber-border text-cyan"><i class="bi bi-globe2 fs-4"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-cyber-card border-cyber-border h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold">Subdomains & IPs</div>
+                    {% if attack_surface.subdomain_status == 'FAILED' and not attack_surface.subdomains and not attack_surface.ip_addresses %}
+                        <div class="h5 fw-bold text-muted mt-1 mb-0">No verified data</div>
+                    {% else %}
+                        <div class="h4 fw-bold text-light mt-1 mb-0">{{ attack_surface.subdomains|length }} Sub / {{ attack_surface.ip_addresses|length }} IP</div>
+                    {% endif %}
+                </div>
+                <div class="p-2 rounded bg-cyber-badge border border-cyber-border text-warning"><i class="bi bi-hdd-network fs-4"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-cyber-card border-cyber-border h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold">Open Ports & Services</div>
+                    {% if attack_surface.port_scan_status == 'FAILED' %}
+                        <div class="h5 fw-bold text-muted mt-1 mb-0">No verified data</div>
+                    {% else %}
+                        <div class="h4 fw-bold text-light mt-1 mb-0">{{ attack_surface.open_ports|length }} Ports</div>
+                    {% endif %}
+                </div>
+                <div class="p-2 rounded bg-cyber-badge border border-cyber-border text-info"><i class="bi bi-reception-4 fs-4"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-cyber-card border-cyber-border h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold">Total Surface Nodes</div>
+                    <div class="h4 fw-bold text-cyan mt-1 mb-0">{{ attack_surface.total_nodes }}</div>
+                </div>
+                <div class="p-2 rounded bg-cyber-badge border border-cyber-border text-cyan"><i class="bi bi-nodes fs-4"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Topology Breakdown Cards -->
+    <div class="col-lg-6">
+        <div class="card bg-cyber-card border-cyber-border mb-4">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-diagram-2 me-2"></i>Discovered Domains &amp; Subdomains</h6>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush bg-transparent">
+                    {% for d in attack_surface.domains %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center">
+                            <span class="font-monospace"><i class="bi bi-globe me-2 text-cyan"></i>{{ d }}</span>
+                            <span class="badge bg-cyber-badge border border-cyber-border text-cyan">Root Apex</span>
+                        </li>
+                    {% endfor %}
+                    {% for s in attack_surface.subdomains %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center">
+                            <span class="font-monospace text-cyan-light"><i class="bi bi-arrow-return-right me-2 text-muted"></i>{{ s }}</span>
+                            <span class="badge bg-secondary-subtle text-secondary">Subdomain</span>
+                        </li>
+                    {% endfor %}
+                    {% for ip in attack_surface.ip_addresses %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center">
+                            <span class="font-monospace text-warning"><i class="bi bi-hdd-network me-2"></i>{{ ip }}</span>
+                            <span class="badge bg-warning-subtle text-warning border border-warning">Resolved IP</span>
+                        </li>
+                    {% endfor %}
+                    {% if not attack_surface.subdomains and not attack_surface.domains and not attack_surface.ip_addresses %}
+                        {% if attack_surface.subdomain_status == 'FAILED' or attack_surface.recon_status == 'FAILED' %}
+                            <li class="list-group-item bg-transparent border-cyber-border text-muted py-3">No verified data (Module execution failed or incomplete).</li>
+                        {% else %}
+                            <li class="list-group-item bg-transparent border-cyber-border text-muted py-3">No verified domain or IP nodes mapped.</li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card bg-cyber-card border-cyber-border">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-cpu me-2"></i>Fingerprinted Technologies</h6>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush bg-transparent">
+                    {% for t in attack_surface.technologies %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-light d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-box-seam me-2 text-warning"></i>{{ t.name or t }}</span>
+                            <span class="badge bg-cyber-badge border border-cyber-border text-light">{{ t.category or 'Component' }}</span>
+                        </li>
+                    {% endfor %}
+                    {% if not attack_surface.technologies %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-muted py-3">No specific web technology stack identified.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card bg-cyber-card border-cyber-border mb-4">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-router me-2"></i>Network Ports &amp; Services</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0 align-middle">
+                        <thead class="table-cyber-head text-muted small">
+                            <tr>
+                                <th class="ps-3">Port</th>
+                                <th>Service</th>
+                                <th>State</th>
+                                <th>Banner / Protocol</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in attack_surface.open_ports %}
+                                <tr>
+                                    <td class="ps-3 font-monospace text-cyan fw-bold">{{ p.port }}</td>
+                                    <td>{{ p.service or 'http' }}</td>
+                                    <td><span class="badge bg-success-subtle text-success border border-success">OPEN</span></td>
+                                    <td class="font-monospace small text-muted">{{ p.banner or 'Standard Service' }}</td>
+                                </tr>
+                            {% endfor %}
+                            {% if not attack_surface.open_ports %}
+                                <tr>
+                                    {% if attack_surface.port_scan_status == 'FAILED' %}
+                                        <td colspan="4" class="text-center py-3 text-muted">No verified data (Port scanner failed or was skipped).</td>
+                                    {% else %}
+                                        <td colspan="4" class="text-center py-3 text-muted">No open ports exposed or verified.</td>
+                                    {% endif %}
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-cyber-card border-cyber-border">
+            <div class="card-header bg-cyber-dark border-cyber-border py-3">
+                <h6 class="mb-0 text-cyan"><i class="bi bi-link-45deg me-2"></i>Discovered Endpoints &amp; APIs</h6>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush bg-transparent">
+                    {% for ep in attack_surface.endpoints %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-light font-monospace small">
+                            <i class="bi bi-chevron-right text-cyan me-1"></i>{{ ep }}
+                        </li>
+                    {% endfor %}
+                    {% if not attack_surface.endpoints %}
+                        <li class="list-group-item bg-transparent border-cyber-border text-muted py-3">No auxiliary endpoints discovered.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card bg-cyber-card border-cyber-border text-center py-5">
+    <div class="card-body">
+        <i class="bi bi-diagram-3 display-4 text-cyan d-block mb-3"></i>
+        <h5 class="text-light">No Attack Surface Telemetry Available</h5>
+        <p class="text-muted small">Launch a security assessment against an authorized target to map its exposed attack surface.</p>
+        <a href="{{ url_for('scan_page') }}" class="btn btn-cyan btn-sm mt-2">
+            <i class="bi bi-play-fill me-1"></i> Launch Assessment
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
